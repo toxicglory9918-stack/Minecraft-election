@@ -1,788 +1,270 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Owner Election</title>
-    <!-- New Font: Press Start 2P for a retro/pixelated/Minecraft feel --><link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-    <!-- Load Tailwind CSS --><script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        /* --- COLOR SCHEME: DIAMOND/EMERALD NEON (UPDATED FOR DARK BG) --- */
-        :root {
-            --neon-green: #34d399; /* Emerald Green (RETAINED for success/checkmarks) */
-            --glow-green: #10b981; /* Darker Emerald (RETAINED for success/checkmarks) */
-            
-            /* NEW: Blue variables for the main title glow */
-            --neon-blue: #60a5fa; /* Vibrant Blue for title text */
-            --glow-blue: #3b82f6; /* Deeper Blue for the outer glow */
+import React, { useState, useEffect } from 'react';
+import { 
+  LogIn, PlusCircle, Gavel, ShieldCheck, Package, Clock, 
+  DollarSign, Image as ImageIcon, ChevronLeft, Settings,
+  Tag, Info, Trash2, History, Activity, User, TrendingUp
+} from 'lucide-react';
 
-            --glow-purple: #a78bfa; /* Purple (for vote buttons, unchanged) */
-            --amethyst-glow: #c084fc; /* Deep Purple (for foreground element glow, unchanged) */
-            
-            /* UPDATED: Dark Background for Floating Diamonds */
-            --dark-bg-deep: #1a1a2e; /* Deep dark blue-purple */
-            --dark-bg-medium: #22223a; /* Slightly lighter shade for blend */
+export default function App() {
+  const [view, setView] = useState('login'); 
+  const [pin, setPin] = useState('');
+  const [isOwner, setIsOwner] = useState(false);
+  
+  // State for Auction Data
+  const [auctions, setAuctions] = useState([
+    { 
+      id: '1024', 
+      category: 'Tools', 
+      name: 'Elite Netherite Pickaxe', 
+      price: 5000, 
+      time: '72h', 
+      desc: 'Efficiency V, Mending. Barely used.', 
+      img: 'https://images.unsplash.com/photo-1627398242454-45a1465c2479?auto=format&fit=crop&q=80&w=200',
+      bids: [
+        { user: 'Steve_01', amount: 5000, time: '2 mins ago' },
+        { user: 'AlexCraft', amount: 4500, time: '10 mins ago' }
+      ]
+    },
+    { 
+      id: '8821', 
+      category: 'Blocks', 
+      name: 'Stack of Beacons', 
+      price: 64000, 
+      time: '98h', 
+      desc: 'Direct from the Wither farm.', 
+      img: '',
+      bids: [{ user: 'RichMiner', amount: 64000, time: '1 hour ago' }]
+    }
+  ]);
 
-            --card-bg: #f3f4f6; /* Very Light Gray Card Background (for UI elements) */
-            --dark-text: #1f2937; /* Dark Gray/Almost Black Text for Contrast on light cards */
-            --light-text: #e0e0e0; /* Light text for use directly on dark background */
-        }
-        
-        body {
-            font-family: 'Press Start 2P', cursive;
-            background-color: var(--dark-bg-deep); /* Dark background */
-            color: var(--light-text); /* Use light text for dark background */
-            text-shadow: 0 0 1px var(--light-text); /* Subtle CRT/Pixel glow for body text */
-        }
+  // State for Personal History
+  const [history, setHistory] = useState([
+    { type: 'Sold', item: 'Diamond Chestplate', price: 2500, date: '2023-10-12', status: 'Completed' },
+    { type: 'Bought', item: 'Golden Apple x64', price: 1200, date: '2023-10-10', status: 'Completed' }
+  ]);
 
-        /* Base glow styling for text elements (NOW VIBRANT BLUE) */
-        .glow-title {
-            color: var(--neon-blue); /* Changed from green to blue */
-            /* Using RGB values of the blue variables for the glow effect */
-            text-shadow: 0 0 5px rgba(96, 165, 250, 0.8), 0 0 15px rgba(59, 130, 246, 0.4);
-            transition: all 0.3s ease-in-out;
-            font-size: 2.5rem; 
-            line-height: 1;
-        }
-        @media (min-width: 768px) {
-            .glow-title {
-                font-size: 4rem;
-            }
-        }
-        
-        /* Input/UI font fix */
-        input::placeholder, input, button {
-            font-family: 'Inter', sans-serif; 
-        }
+  const handleLogin = (e) => {
+    e.preventDefault();
+    if (pin === '8957') {
+      setIsOwner(true);
+      setView('dashboard');
+    } else if (pin.length === 4) {
+      setIsOwner(false);
+      setView('dashboard');
+    } else {
+      alert("Please enter a valid 4-digit PIN.");
+    }
+  };
 
-        /* Styling for the interactive elements (Cards/Buttons) - Retaining AMETHYST glow on light cards */
-        .glow-element {
-            background-color: var(--card-bg); /* Light card background */
-            border: 1px solid rgba(192, 132, 252, 0.3); /* Subtle Purple border for depth */
-            transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94); 
-            /* POLISH: Added inset shadow for a subtle 3D/bezel look */
-            box-shadow: 0 0 5px rgba(192, 132, 252, 0.2), inset 0 0 5px rgba(0, 0, 0, 0.1); 
-            color: var(--dark-text); /* Ensure dark text on light card */
-        }
-        
-        .glow-element:hover {
-            transform: translateY(-2px);
-            border-color: rgba(192, 132, 252, 0.8); /* Stronger hover border */
-            box-shadow: 0 0 15px rgba(192, 132, 252, 0.6);
-            background-color: #ffffff; /* White on hover */
-        }
+  // --- SUB-COMPONENTS ---
 
-        /* Vote Button Specific Styles (Purple) */
-        .vote-button {
-            background-color: var(--glow-purple);
-            box-shadow: 0 0 8px rgba(167, 139, 250, 0.5);
-        }
-        .vote-button:hover {
-             background-color: #c4b5fd;
-             box-shadow: 0 0 15px #c4b5fd;
-             transform: scale(1.02);
-        }
+  const Navbar = () => (
+    <nav className="bg-white/80 backdrop-blur-md border-b border-slate-100 sticky top-0 z-50">
+      <div className="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
+        <div className="flex items-center gap-3 cursor-pointer" onClick={() => setView('dashboard')}>
+          <div className="bg-slate-900 p-2 rounded-lg"><Gavel className="text-white" size={18} /></div>
+          <span className="font-bold text-slate-800 tracking-tight">Marketplace</span>
+          {isOwner && <span className="bg-amber-100 text-amber-600 text-[10px] px-2 py-0.5 rounded-md font-black uppercase tracking-tighter ml-2">Owner Override</span>}
+        </div>
+        <div className="flex items-center gap-4">
+          <button onClick={() => setView('create')} className="bg-sky-500 text-white px-5 py-2.5 rounded-xl font-bold text-sm hover:shadow-lg hover:shadow-sky-100 transition-all">
+            Sell Item
+          </button>
+          <button onClick={() => setView('activity')} className="p-2 text-slate-400 hover:text-sky-500 transition-colors">
+            <Activity size={20} />
+          </button>
+          <button onClick={() => setView('login')} className="text-slate-400 hover:text-red-400 transition-colors">
+            <LogIn size={20} />
+          </button>
+        </div>
+      </div>
+    </nav>
+  );
 
-        /* Custom Message Box */
-        #custom-message {
-            position: fixed;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            color: #0d121c; /* Dark text for readability on green */
-            padding: 1rem 2rem;
-            border-radius: 12px;
-            z-index: 1000;
-            opacity: 0;
-            visibility: hidden;
-            transition: opacity 0.3s, visibility 0.3s, transform 0.3s;
-            font-weight: bold;
-            font-family: 'Inter', sans-serif;
-        }
-        
-        #custom-message.show {
-            opacity: 1;
-            visibility: visible;
-        }
-        
-        /* --- EXCITED SUCCESS STYLING (Emerald Green, retained for success) --- */
-        #custom-message.show.success {
-            background-color: var(--neon-green); /* Green background for success pop-up */
-            box-shadow: 0 0 10px var(--neon-green), 0 0 30px var(--glow-green), 0 0 5px white; 
-            animation: celebrate 0.5s ease-in-out infinite alternate; 
-            font-weight: 800; 
-        }
-        
-        @keyframes celebrate {
-            0% { transform: translate(-50%, -50%) scale(1); }
-            100% { transform: translate(-50%, -52%) scale(1.03); } 
-        }
-        /* --- END NEW STYLING --- */
+  // --- VIEWS ---
 
-        /* Loading Spinner */
-        .spinner {
-            border: 4px solid rgba(255, 255, 255, 0.3); /* Lighter border for visibility on dark BG */
-            border-left-color: var(--neon-green); 
-            border-radius: 50%;
-            width: 24px;
-            height: 24px;
-            animation: spin 1s linear infinite;
-        }
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
-
-        /* --- FIREWORKS CONTAINER --- */
-        #fireworks-container {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            pointer-events: none; 
-            overflow: hidden;
-            z-index: 999; 
-            display: none; 
-        }
-        
-        /* Individual Firework Particle */
-        .firework {
-            position: absolute;
-            width: 5px;
-            height: 5px;
-            background-color: transparent;
-            border-radius: 50%;
-            opacity: 0;
-            animation: firework-blast 1.5s ease-out forwards;
-        }
-
-        /* Styles for different colors of fireworks */
-        .firework.blue { background-color: #67e8f9; box-shadow: 0 0 8px #67e8f9; }
-        .firework.red { background-color: #fca5a5; box-shadow: 0 0 8px #fca5a5; }
-        .firework.yellow { background-color: #fcd34d; box-shadow: 0 0 8px #fcd34d; }
-        .firework.green { background-color: #34d399; box-shadow: 0 0 8px #34d399; }
-        .firework.purple { background-color: #c084fc; box-shadow: 0 0 8px #c084fc; }
-
-        @keyframes firework-blast {
-            0% {
-                transform: scale(0);
-                opacity: 1;
-            }
-            10% {
-                opacity: 1;
-                transform: scale(1);
-            }
-            70% {
-                opacity: 1;
-                transform: scale(1.2);
-            }
-            100% {
-                transform: scale(1.5);
-                opacity: 0;
-            }
-        }
-
-        /* --- NEW: Background Animation CSS (ENHANCED VISIBILITY) --- */
-        #background-animation {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 1; /* Below content */
-            pointer-events: none;
-            overflow: hidden;
-        }
-
-        .shard {
-            position: absolute;
-            background: rgba(255, 255, 255, 0.9); /* More opaque white */
-            box-shadow: 0 0 8px 3px rgba(103, 232, 249, 0.6); /* Icy blue glow */
-            border-radius: 50%;
-            opacity: 0;
-            animation: float 25s infinite ease-in-out alternate; /* Slightly longer animation */
-        }
-
-        @keyframes float {
-            0% {
-                transform: translateY(0vh) translateX(0vw) rotate(0deg) scale(0.8);
-                opacity: 0.6; /* Increased opacity for better visibility */
-            }
-            30% {
-                transform: translateY(-20vh) translateX(10vw) rotate(120deg) scale(1.1);
-                opacity: 0.9; 
-            }
-            60% {
-                transform: translateY(10vh) translateX(-15vw) rotate(240deg) scale(0.9);
-                opacity: 0.7; 
-            }
-            100% {
-                transform: translateY(0vh) translateX(0vw) rotate(360deg) scale(0.8);
-                opacity: 0.6; /* Increased opacity for better visibility */
-            }
-        }
-
-    </style>
-</head>
-<body class="min-h-screen p-0 md:p-8 flex flex-col items-center">
-
-    <!-- NEW: Background Animation Layer (z-index: 1) --><div id="background-animation"></div>
-
-    <!-- Custom Message Box --><div id="custom-message"></div>
-    
-    <!-- Fireworks Container --><div id="fireworks-container"></div>
-
-    <!-- 1. LOGIN SCREEN --><!-- Added z-10 to ensure it is above the background animation (z-1) --><div id="login-screen" class="flex justify-center items-center min-h-screen w-full absolute top-0 left-0 bg-white/5 z-20 transition-opacity duration-500 z-10">
-        <div class="glow-element rounded-3xl p-8 w-full max-w-sm text-center shadow-2xl">
-            <!-- POLISH: Added main title to login screen -->
-            <h1 class="font-extrabold mb-5 text-3xl glow-title">👑 ELECTION</h1>
-            <h2 class="text-xl font-extrabold mb-3 text-gray-800 font-[Press Start 2P]">Welcome</h2>
-            <p class="text-gray-700 mb-6 font-[Inter]">Please enter your unique Voting ID to proceed.</p>
-            
-            <input id="loginVotingId" type="text" placeholder="Enter Voting ID"
-                   class="p-4 rounded-lg bg-white border border-gray-300 focus:ring-2 focus:ring-emerald-500 focus:outline-none transition-all text-gray-800 w-full mb-6"
-                   onkeydown="if(event.key === 'Enter') document.getElementById('loginButton').click()"
-            >
-            
-            <button id="loginButton"
-                    class="vote-button text-white font-bold py-3 px-6 rounded-lg transition-all active:scale-90 w-full"
-            >
-                Login
+  if (view === 'login') {
+    return (
+      <div className="min-h-screen bg-[#fdfdfd] flex items-center justify-center p-6">
+        <div className="w-full max-w-sm text-center">
+          <div className="w-20 h-20 bg-sky-50 rounded-full flex items-center justify-center mx-auto mb-6 border border-sky-100">
+            <ShieldCheck className="text-sky-500 w-10 h-10" />
+          </div>
+          <h1 className="text-3xl font-light text-slate-800 tracking-tight mb-8">Auction <span className="font-bold">Portal</span></h1>
+          <form onSubmit={handleLogin} className="space-y-6">
+            <input 
+              type="password" 
+              maxLength={4}
+              value={pin}
+              onChange={(e) => setPin(e.target.value)}
+              placeholder="0000"
+              className="w-full text-center text-3xl tracking-[0.8em] py-5 bg-white border-b-2 border-slate-100 focus:border-sky-400 outline-none transition-all"
+            />
+            <button type="submit" className="w-full bg-slate-900 text-white py-4 rounded-2xl font-bold shadow-xl hover:bg-sky-600 transition-all">
+              Identify & Enter
             </button>
-            <p id="loginError" class="text-red-600 text-sm mt-4 hidden font-[Inter]"></p>
+          </form>
+          <p className="text-[10px] text-slate-300 mt-10 uppercase tracking-[0.2em]">PIN: 8957 (Owner) | Any 4-Digits (User)</p>
         </div>
-    </div>
+      </div>
+    );
+  }
 
-    <!-- 2. MAIN APPLICATION CONTENT (Hidden initially) --><!-- Added z-10 to ensure it is above the background animation (z-1) --><div id="main-app-content" class="hidden flex flex-col items-center w-full p-4 md:p-0 relative z-10">
-        <header class="text-center mb-10 max-w-4xl w-full">
-            <!-- Header content will be updated in JS for Admin View --><h1 id="app-header-title" class="font-extrabold mb-2 pt-4 glow-title">
-                👑 OWNER ELECTION
-            </h1>
-            <p id="app-header-subtitle" class="text-gray-200 text-sm font-[Inter]">Real-time, secured voting for the Owner.</p>
-        </header>
+  if (view === 'dashboard') {
+    return (
+      <div className="min-h-screen bg-[#f8fafc]">
+        <Navbar />
+        <main className="max-w-6xl mx-auto p-6">
+          <div className="mb-10">
+            <h2 className="text-4xl font-black text-slate-900">Live Market</h2>
+            <p className="text-slate-400">Monitor active bids and discover items.</p>
+          </div>
 
-        <!-- Main Voting Panel --><div id="voting-panel" class="glow-element rounded-xl p-6 mb-8 w-full max-w-lg shadow-2xl">
-            <h2 id="ballot-title" class="text-lg font-bold mb-4 text-gray-800 border-b border-gray-300 pb-2 font-[Inter]">Your Ballot</h2>
-            
-            <!-- This container will hold either the Candidate List OR the Voted confirmation --><div id="voting-content"> 
-                <div class="flex flex-col gap-3 mb-6">
-                    <!-- Minecraft Name input is now here --><input id="playerName" type="text" placeholder="Your Minecraft name (Voter ID)"
-                           class="p-3 rounded-lg bg-white border border-gray-300 focus:ring-2 focus:ring-emerald-500 focus:outline-none transition-all text-gray-800 font-[Inter]"
-                    >
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {auctions.map(auc => (
+              <div key={auc.id} className="bg-white rounded-[2.5rem] border border-slate-100 overflow-hidden hover:shadow-2xl transition-all duration-500">
+                <div className="h-44 bg-slate-50 relative">
+                  {auc.img ? <img src={auc.img} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-slate-200"><Package size={40}/></div>}
+                  <div className="absolute top-4 left-4 bg-white/90 backdrop-blur px-3 py-1 rounded-full text-[10px] font-bold text-slate-500 shadow-sm uppercase">{auc.category}</div>
+                  <div className="absolute top-4 right-4 bg-slate-900 text-white px-3 py-1 rounded-full text-[10px] font-bold">#{auc.id}</div>
                 </div>
-                
-                <h3 class="text-base font-bold mb-4 text-gray-700 font-[Inter]">Candidates</h3>
-                
-                <!-- Candidate List and Vote Buttons (Dynamically rendered) --><div id="candidates" class="flex flex-col gap-4">
-                    <!-- Rendered by renderCandidates() --></div>
-            </div>
+                <div className="p-6">
+                  <h3 className="text-xl font-bold text-slate-800">{auc.name}</h3>
+                  <div className="mt-4 space-y-3 mb-6">
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-slate-400 font-medium">Top Bidder</span>
+                      <span className="text-slate-800 font-bold">{auc.bids[0]?.user || 'No Bids'}</span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-slate-400 text-xs font-bold uppercase tracking-widest">Price</span>
+                      <span className="text-2xl font-black text-green-500">${auc.price.toLocaleString()}</span>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <button className="flex-1 py-4 bg-slate-900 text-white rounded-2xl font-bold hover:bg-sky-500 transition-all">Place Bid</button>
+                    {isOwner && <button className="p-4 bg-red-50 text-red-500 rounded-2xl hover:bg-red-500 hover:text-white transition-all"><Trash2 size={20}/></button>}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </main>
+      </div>
+    );
+  }
 
-        </div>
+  if (view === 'activity' || view === 'history') {
+    return (
+      <div className="min-h-screen bg-[#f8fafc]">
+        <Navbar />
+        <main className="max-w-4xl mx-auto p-6 py-10">
+          <div className="flex gap-8 mb-10 border-b border-slate-200">
+            <button onClick={() => setView('activity')} className={`pb-4 font-bold text-sm uppercase tracking-widest ${view === 'activity' ? 'text-sky-500 border-b-2 border-sky-500' : 'text-slate-400'}`}>My Live Sales</button>
+            <button onClick={() => setView('history')} className={`pb-4 font-bold text-sm uppercase tracking-widest ${view === 'history' ? 'text-sky-500 border-b-2 border-sky-500' : 'text-slate-400'}`}>Transaction History</button>
+          </div>
 
-        <!-- Results Box (Now hidden from voters) --><h2 id="results-title" class="text-xl font-bold mb-4 glow-title hidden">📊 LIVE RESULTS</h2>
-        <div id="results" class="glow-element rounded-xl p-6 w-full max-w-lg text-left text-base text-gray-700 min-h-[150px] font-[Inter] hidden">
-            <div id="loading-results" class="flex justify-center items-center h-full">
-                <div class="spinner"></div>
-                <span class="ml-3">Loading live results...</span>
-            </div>
-            <!-- Changed font to Press Start 2P for retro results -->
-            <pre id="results-content" class="text-sm font-[Press Start 2P] whitespace-pre-wrap hidden"></pre>
-        </div>
-
-        <footer class="mt-12 text-xs text-gray-400 font-[Inter]">
-            <p>Powered by Firestore Real-time Data | Designed for Cloudflare Pages 🧱</p>
-        </footer>
-    </div>
-
-
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, addDoc, getDocs, query, where, onSnapshot, serverTimestamp, setDoc, doc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-        
-        setLogLevel('Debug');
-        
-        // --- HARDCODED ELECTION DATA (Defined in the code) ---
-        
-        // 1. The fixed candidates and their parties
-        const FIXED_CANDIDATES = [
-            { name: "Steve", party: "The Builder Party (TBP)" },
-            { name: "Alex", party: "Redstone Engineers (RSE)" },
-            { name: "Iron Golem", party: "Village Defense Front (VDF)" },
-        ];
-        
-        // ** ADMIN CODE **
-        const ADMIN_CODE = "6969"; 
-
-        // 2. Valid, single-use voting codes
-        // CODES for 10 voters (4-digit numerical IDs)
-        const VALID_VOTING_CODES = new Set([
-            "1138", "2599", "3407", "4815", 
-            "5050", "6621", "7143", "8002",
-            "9350", "0491"
-        ]);
-
-        // --- FIREBASE INITIALIZATION AND SETUP (ROBUST AGAINST MISSING CONFIG) ---
-        
-        let firebaseConfig = {};
-        try {
-            // Attempt to parse the config provided by the Canvas environment
-            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-                firebaseConfig = JSON.parse(__firebase_config);
-            }
-        } catch (e) {
-            console.error("Error parsing Firebase configuration:", e);
-        }
-
-        // Using '2242' as the default application ID as requested by the user.
-        const appId = typeof __app_id !== 'undefined' ? __app_id : '2242';
-
-        let db, auth;
-        let isAuthReady = false;
-        let currentVotingCode = null; // Store the validated code here
-        
-        // Firestore Collection Paths (Public Data)
-        const VOTES_PATH = `artifacts/${appId}/public/data/votes`;
-        const USED_CODES_PATH = `artifacts/${appId}/public/data/used_codes`;
-
-        // State to hold current vote totals
-        let voteTotals = {};
-
-        // Custom Message Handler (Replaces standard alert())
-        function showMessage(message, isError = true) {
-            const msgBox = document.getElementById("custom-message");
-            msgBox.textContent = message;
-            
-            // Reset classes first
-            msgBox.className = ''; 
-            
-            // Determine if it's a success message
-            const isSuccess = !isError;
-            
-            // Add base 'show' class and 'success' if applicable
-            msgBox.classList.add('show');
-            if (isSuccess) {
-                msgBox.classList.add('success'); // New class for excited styling
-            } else {
-                msgBox.classList.add('error'); // Class for error styling
-            }
-
-            // Style adjustments based on success/error
-            msgBox.style.backgroundColor = isError ? '#ef4444' : 'var(--neon-green)'; 
-            msgBox.style.boxShadow = isError 
-                ? '0 4px 15px rgba(239, 68, 68, 0.8)' 
-                : '0 4px 15px rgba(52, 211, 153, 0.8)'; 
-            
-            setTimeout(() => {
-                msgBox.className = '';
-            }, 3000);
-        }
-
-        // --- UI TRANSITION ---
-
-        function showApp() {
-            document.getElementById("login-screen").classList.add('opacity-0');
-            
-            // Wait for transition to finish before hiding
-            setTimeout(() => {
-                document.getElementById("login-screen").classList.add('hidden');
-                document.getElementById("main-app-content").classList.remove('hidden');
-            }, 500); // Matches transition duration
-        }
-        
-        function showAdminView() {
-            document.getElementById("login-screen").classList.add('opacity-0');
-            
-            // Wait for transition to finish before showing admin view
-            setTimeout(() => {
-                document.getElementById("login-screen").classList.add('hidden');
-                document.getElementById("main-app-content").classList.remove('hidden');
-
-                // 1. Update Header for Admin View
-                document.getElementById('app-header-title').textContent = "📊 ELECTION RESULTS (ADMIN)";
-                document.getElementById('app-header-subtitle').textContent = "Final Tally. Votes are private until manually released.";
-
-                // 2. Hide the Voting Panel
-                document.getElementById("voting-panel").classList.add('hidden');
-                
-                // 3. Show the Results Box
-                document.getElementById("results-title").classList.remove('hidden'); 
-                document.getElementById("results").classList.remove('hidden'); 
-                
-            }, 500); // Matches transition duration
-        }
-
-        function setLoginError(message) {
-            const errorElement = document.getElementById("loginError");
-            errorElement.textContent = message;
-            errorElement.classList.remove('hidden');
-            setTimeout(() => { errorElement.classList.add('hidden'); }, 4000);
-        }
-
-
-        // --- CORE APPLICATION LOGIC ---
-
-        // Renamed function to avoid conflict with the imported Firebase initializeApp
-        async function setupFirebaseApp() {
-            // Check if configuration is minimally present (e.g., has an API Key)
-            if (!firebaseConfig.apiKey) {
-                const loginError = document.getElementById("loginError");
-                loginError.textContent = "Database connection error. Voting is disabled.";
-                loginError.classList.remove('hidden');
-                document.getElementById("loginButton").disabled = true;
-                return; 
-            }
-            
-            try {
-                // Use 'const' for the app variable, which is local to this function scope
-                const app = initializeApp(firebaseConfig);
-                db = getFirestore(app);
-                auth = getAuth(app);
-                
-                // Sign in logic is now in the initialization part
-                onAuthStateChanged(auth, async (user) => {
-                    if (!user) {
-                        try {
-                            if (typeof __initial_auth_token !== 'undefined') {
-                                await signInWithCustomToken(auth, __initial_auth_token);
-                            } else {
-                                await signInAnonymously(auth);
-                            }
-                        } catch (error) {
-                            console.error("Auth error:", error);
-                            setLoginError("Could not sign into the election service.");
-                            return;
-                        }
-                    }
-                    isAuthReady = true;
-                    
-                    // Setup listeners/renders only after auth is ready
-                    setupRealtimeResults(); 
-                    renderCandidates(); // Render candidate cards for later use
-                    createBackgroundAnimation(); // NEW: Start the background animation
-                    
-                    // Attach login event listener
-                    document.getElementById('loginButton').addEventListener('click', handleLogin);
-
-                });
-
-            } catch (error) {
-                console.error("Firebase initialization failed:", error);
-                setLoginError("System setup error. Check connection.");
-            }
-        }
-        
-        async function handleLogin() {
-            if (!isAuthReady) {
-                return setLoginError("Service is connecting. Please wait a moment.");
-            }
-
-            const votingIdInput = document.getElementById("loginVotingId");
-            const votingId = votingIdInput.value.trim().toLowerCase();
-
-            if (!votingId) return setLoginError("Please enter your Voting ID.");
-
-            // 1. Check for Admin Login first
-            if (votingId === ADMIN_CODE) {
-                showMessage(`Admin Login successful. Displaying results.`, false);
-                showAdminView();
-                return;
-            }
-
-            // 2. Voting ID validation (Code check against hardcoded list)
-            if (!VALID_VOTING_CODES.has(votingId)) {
-                return setLoginError("Invalid Voting ID.");
-            }
-
-            // 3. Voting ID validation (Firestore check for single-use)
-            try {
-                const codesQuery = query(collection(db, USED_CODES_PATH), where("code", "==", votingId));
-                const codeSnapshot = await getDocs(codesQuery);
-
-                if (!codeSnapshot.empty) {
-                    // Code has already been used
-                    return setLoginError("This Voting ID has already been used!");
-                }
-                
-                // Success! Store code and transition
-                currentVotingCode = votingId;
-                showMessage(`Welcome! ID ${votingId} accepted.`, false);
-                showApp();
-
-            } catch (error) {
-                console.error("Login check failed:", error);
-                setLoginError("An error occurred during verification. Try again.");
-            }
-        }
-
-        function renderCandidates() {
-            const candidatesDiv = document.getElementById("candidates");
-            candidatesDiv.innerHTML = ""; // Clear existing content
-
-            FIXED_CANDIDATES.forEach(candidate => {
-                const candidateCard = document.createElement("div");
-                // Updated classes for bright theme
-                candidateCard.className = "p-4 rounded-lg flex justify-between items-center bg-white hover:bg-gray-100 transition-all shadow-md border border-gray-200";
-                candidateCard.innerHTML = `
+          {view === 'activity' ? (
+            <div className="space-y-4">
+              {auctions.map(auc => (
+                <div key={auc.id} className="bg-white p-6 rounded-3xl border border-slate-100 flex flex-col md:flex-row justify-between items-center gap-6">
+                  <div className="flex items-center gap-4">
+                    <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center text-slate-300">
+                      {auc.img ? <img src={auc.img} className="w-full h-full rounded-2xl object-cover" /> : <Package />}
+                    </div>
                     <div>
-                        <p class="text-xl font-bold text-gray-800 font-[Inter]">${candidate.name}</p>
-                        <p class="text-sm text-gray-500 font-[Inter]">${candidate.party}</p>
+                      <h4 className="font-bold text-slate-800">{auc.name}</h4>
+                      <p className="text-xs text-slate-400">Auction ID: #{auc.id} • {auc.time} left</p>
                     </div>
-                    <button id="btn-${candidate.name.replace(/\s/g, '')}" 
-                            data-candidate="${candidate.name}"
-                            class="vote-button text-white font-bold py-2 px-6 rounded-lg transition-all active:scale-90 font-[Inter]">
-                        Vote
-                    </button>
-                `;
-                
-                candidatesDiv.appendChild(candidateCard);
-
-                // Add event listener to the button
-                const voteButton = document.getElementById(`btn-${candidate.name.replace(/\s/g, '')}`);
-                if(voteButton) {
-                    voteButton.addEventListener('click', () => handleVote(candidate.name));
-                }
-            });
-        }
-
-        const FIREWORK_COLORS = ['blue', 'red', 'yellow', 'green', 'purple'];
-
-        function createFirework(x, y) {
-            const container = document.getElementById('fireworks-container');
-            const color = FIREWORK_COLORS[Math.floor(Math.random() * FIREWORK_COLORS.length)];
-            
-            const fireworkElement = document.createElement('div');
-            fireworkElement.className = `firework ${color}`;
-            fireworkElement.style.left = `${x}px`;
-            fireworkElement.style.top = `${y}px`;
-            
-            container.appendChild(fireworkElement);
-
-            setTimeout(() => {
-                fireworkElement.remove();
-            }, 1500); // Matches animation duration
-        }
-
-        function triggerFireworks() {
-            const container = document.getElementById('fireworks-container');
-            container.style.display = 'block'; // Show the container
-
-            // Trigger multiple fireworks
-            for (let i = 0; i < 10; i++) { // Blast 10 fireworks
-                const randomX = Math.random() * window.innerWidth;
-                const randomY = Math.random() * window.innerHeight * 0.7; // Keep them in upper 70% of screen
-                createFirework(randomX, randomY);
-            }
-
-            // Hide the container after the fireworks are done
-            setTimeout(() => {
-                container.style.display = 'none';
-            }, 2000); // Display for 2 seconds
-        }
-
-        // NEW: Function to create and manage the subtle background animation
-        function createBackgroundAnimation() {
-            const container = document.getElementById('background-animation');
-            const numShards = 40; // Total number of particles
-
-            for (let i = 0; i < numShards; i++) {
-                const shard = document.createElement('div');
-                shard.className = 'shard';
-                
-                // Random size (5px to 15px)
-                const size = Math.random() * 10 + 5; 
-                shard.style.width = `${size}px`;
-                shard.style.height = `${size}px`;
-
-                // Random starting position across the entire viewport
-                shard.style.left = `${Math.random() * 100}vw`;
-                shard.style.top = `${Math.random() * 100}vh`;
-
-                // Random animation duration (15s to 30s)
-                const duration = Math.random() * 15 + 15; 
-                shard.style.animationDuration = `${duration}s`;
-                
-                // Random animation delay (to spread out the starting positions)
-                shard.style.animationDelay = `-${Math.random() * duration}s`; 
-
-                container.appendChild(shard);
-            }
-        }
-
-
-        async function handleVote(candidateName) {
-            if (!isAuthReady || !currentVotingCode) {
-                return showMessage("Authentication error. Please log in again.", true);
-            }
-            
-            const player = document.getElementById("playerName").value.trim();
-            const votingId = currentVotingCode; // Use the stored, validated code
-
-            if (!player) return showMessage("Please enter your Minecraft name (Voter ID)!", true);
-
-            try {
-                // 1. Final check for code usage (although it shouldn't happen, good practice)
-                const codesQuery = query(collection(db, USED_CODES_PATH), where("code", "==", votingId));
-                const codeSnapshot = await getDocs(codesQuery);
-                if (!codeSnapshot.empty) {
-                    return showMessage("This Voting ID was used during your session. Please refresh to see the results.", true);
-                }
-
-
-                // 2. Register the vote (Atomic operation)
-                await addDoc(collection(db, VOTES_PATH), {
-                    candidateName: candidateName,
-                    voterId: player,
-                    votingCodeUsed: votingId, // Store the code used for audit trail
-                    timestamp: serverTimestamp()
-                });
-
-                // 3. Mark the code as used
-                // Using setDoc with the code as the document ID for easy lookup and uniqueness
-                await setDoc(doc(db, USED_CODES_PATH, votingId), {
-                    code: votingId,
-                    usedBy: player,
-                    timestamp: serverTimestamp()
-                });
-
-                // Success! 
-                
-                // Update the title of the panel
-                document.getElementById("ballot-title").innerHTML = `<span class="text-emerald-600">✅ BALLOT CAST</span>`;
-                
-                // Replace the entire voting-content with the confirmation
-                document.getElementById("voting-content").innerHTML = `
-                    <div class="p-6 rounded-xl bg-gray-100 border-2 border-emerald-500/80 shadow-2xl flex flex-col items-center justify-center text-center transition-all duration-500">
-                        <div class="text-6xl mb-4 text-emerald-400" style="text-shadow: 0 0 15px #34d399, 0 0 30px #10b981; font-family: 'Press Start 2P', cursive;">
-                            🎉
-                        </div>
-                        <p class="text-2xl font-extrabold text-gray-800 mb-3 font-[Inter] glow-title">
-                            VOTE CONFIRMED!
-                        </p>
-                        <p class="text-lg text-gray-700 font-[Inter]">
-                            Your vote for <span class="text-emerald-600 font-bold">${candidateName}</span> has been cast.
-                            <br>Thank you for participating in the Owner Election!
-                        </p>
-                        <p class="text-sm text-gray-500 mt-4 font-[Inter]">
-                            Your unique Voting ID <span class="font-bold">${votingId}</span> is now used.
-                        </p>
+                  </div>
+                  <div className="flex items-center gap-10">
+                    <div className="text-center">
+                      <span className="block text-[10px] font-black text-slate-300 uppercase">Current Bid</span>
+                      <span className="font-bold text-green-500">${auc.price}</span>
                     </div>
-                `;
-                
-                // Show the new, exciting success message
-                showMessage(`🎉 VOTE SUCCESS! ${candidateName} IS COUNTED! 🚀`, false);
+                    <div className="text-right">
+                      <span className="block text-[10px] font-black text-slate-300 uppercase">Last Bidder</span>
+                      <span className="font-bold text-slate-700">{auc.bids[0]?.user}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="bg-white rounded-3xl border border-slate-100 overflow-hidden">
+              <table className="w-full text-left">
+                <thead className="bg-slate-50">
+                  <tr>
+                    <th className="p-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Type</th>
+                    <th className="p-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Item</th>
+                    <th className="p-4 text-[10px] font-black text-slate-400 uppercase tracking-widest">Date</th>
+                    <th className="p-4 text-[10px] font-black text-slate-400 uppercase tracking-widest text-right">Amount</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-50">
+                  {history.map((h, i) => (
+                    <tr key={i} className="hover:bg-slate-50/50 transition-colors">
+                      <td className="p-4 text-sm"><span className={`px-2 py-1 rounded-md text-[10px] font-bold ${h.type === 'Sold' ? 'bg-green-50 text-green-600' : 'bg-blue-50 text-blue-600'}`}>{h.type}</span></td>
+                      <td className="p-4 text-sm font-bold text-slate-700">{h.item}</td>
+                      <td className="p-4 text-sm text-slate-400">{h.date}</td>
+                      <td className="p-4 text-sm font-black text-slate-800 text-right">${h.price}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </main>
+      </div>
+    );
+  }
 
-                // Trigger fireworks after successful vote
-                triggerFireworks();
+  if (view === 'create') {
+    return (
+      <div className="min-h-screen bg-[#fcfcfc] p-6">
+        <div className="max-w-5xl mx-auto">
+          <button onClick={() => setView('dashboard')} className="flex items-center gap-2 text-slate-400 hover:text-slate-900 mb-10 font-bold transition-all">
+            <ChevronLeft size={20} /> Back to Market
+          </button>
 
-            } catch (error) {
-                console.error("Voting failed:", error);
-                showMessage("An error occurred during voting. Try again.", true);
-            }
-        }
-        
-        function setupRealtimeResults() {
-            // Use onSnapshot to listen for changes to the votes collection in real-time
-            // This function runs to keep the data updated, even though the UI is hidden for voters.
-            const votesCollection = collection(db, VOTES_PATH);
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-12">
+            <div className="lg:col-span-3">
+              <div className="bg-white p-10 rounded-[2.5rem] shadow-sm border border-slate-100">
+                <h2 className="text-3xl font-bold text-slate-800 mb-8">List New Item</h2>
+                <form className="space-y-6" onSubmit={(e) => { e.preventDefault(); setView('dashboard'); }}>
+                  <div>
+                    <label className="text-[10px] font-black text-slate-300 uppercase tracking-widest mb-4 block">Category</label>
+                    <div className="flex flex-wrap gap-2">
+                      {['Tools', 'Armor', 'Blocks', 'Rares'].map(c => (
+                        <button key={c} type="button" className="px-4 py-2 rounded-xl border border-slate-100 text-xs font-bold text-slate-500 hover:bg-sky-50 transition-all">{c}</button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <input type="text" placeholder="Item Name" className="w-full px-5 py-4 bg-slate-50 rounded-2xl outline-none" required />
+                    <input type="number" placeholder="Base Price ($)" className="w-full px-5 py-4 bg-slate-50 rounded-2xl outline-none" required />
+                  </div>
+                  <textarea rows="3" placeholder="Description..." className="w-full px-5 py-4 bg-slate-50 rounded-2xl outline-none"></textarea>
+                  <div className="grid grid-cols-2 gap-4">
+                    <input type="number" max="100" placeholder="Hours (Max 100)" className="w-full px-5 py-4 bg-slate-50 rounded-2xl outline-none" required />
+                    <input type="url" placeholder="Photo Link (Optional)" className="w-full px-5 py-4 bg-slate-50 rounded-2xl outline-none" />
+                  </div>
+                  <button className="w-full bg-slate-900 text-white py-5 rounded-[1.5rem] font-bold text-lg hover:shadow-2xl transition-all">Start Bidding</button>
+                </form>
+              </div>
+            </div>
 
-            onSnapshot(votesCollection, (snapshot) => {
-                // Reset vote totals
-                voteTotals = {};
-                let totalVotes = 0;
-                
-                // Initialize totals for all candidates
-                FIXED_CANDIDATES.forEach(c => {
-                    voteTotals[c.name] = 0;
-                });
-
-                // Tally the votes from the snapshot
-                snapshot.forEach(doc => {
-                    const data = doc.data();
-                    if (voteTotals.hasOwnProperty(data.candidateName)) {
-                        voteTotals[data.candidateName]++;
-                        totalVotes++;
-                    }
-                });
-
-                showResults(totalVotes);
-            }, (error) => {
-                console.error("Error setting up real-time listener:", error);
-            });
-        }
-        
-        // POLISH: Updated showResults to include a text-based bar chart and strong winner emphasis
-        function showResults(totalVotes) {
-            const loadingDiv = document.getElementById("loading-results");
-            const resultsPre = document.getElementById("results-content");
-            
-            loadingDiv.classList.add('hidden');
-            resultsPre.classList.remove('hidden');
-
-            if (totalVotes === 0) {
-                 resultsPre.textContent = "No votes have been cast yet. Be the first to vote!";
-                 return;
-            }
-
-            // Bar chart parameters
-            const MAX_BAR_LENGTH = 20;
-            const BAR_CHAR = "█"; 
-            const EMPTY_CHAR = "░";
-
-            let resultText = `Total Votes Cast: ${totalVotes}\n\n`;
-            let highest = -1;
-            
-            // Convert totals to an array and sort by vote count descending
-            const sortedResults = FIXED_CANDIDATES.map(c => ({
-                name: c.name,
-                party: c.party,
-                count: voteTotals[c.name] || 0
-            })).sort((a, b) => b.count - a.count);
-
-            // Find the highest count to normalize the bar size
-            highest = sortedResults[0]?.count || 0;
-
-
-            sortedResults.forEach(item => {
-                const count = item.count;
-                const percent = totalVotes > 0 ? ((count / totalVotes) * 100).toFixed(1) : 0;
-                
-                // Calculate bar length based on the highest count, not total votes
-                const barLength = highest > 0 ? Math.round((count / highest) * MAX_BAR_LENGTH) : 0;
-                const bar = BAR_CHAR.repeat(barLength).padEnd(MAX_BAR_LENGTH, EMPTY_CHAR);
-
-                // Format: Candidate Name (Party)
-                resultText += `${item.name.toUpperCase()} (${item.party}):\n`;
-                // Format: [BAR CHART] Count (Percentage)
-                resultText += `  [${bar}] ${count} (${percent}%)\n\n`;
-            });
-            
-            
-            // Determine winner(s)
-            const winningCandidates = sortedResults.filter(item => item.count === highest && highest > 0);
-            
-            resultText += `\n-----------------------------------\n`;
-            
-            if (winningCandidates.length === 1) {
-                // Stronger visual emphasis on winner
-                const winnerName = winningCandidates[0].name.toUpperCase();
-                resultText += `\n🏆 🏆 🏆\n`;
-                resultText += `  NEW OWNER: ${winnerName}\n`;
-                resultText += `🏆 🏆 🏆\n`;
-            } else if (winningCandidates.length > 1) {
-                const tieNames = winningCandidates.map(c => c.name.toUpperCase()).join(' & ');
-                resultText += `\n🤝 🤝 🤝\n`;
-                resultText += `  ELECTION TIE: ${tieNames}\n`;
-                resultText += `🤝 🤝 🤝\n`;
-            }
-
-            resultsPre.textContent = resultText;
-        }
-
-        // Start the application
-        setupFirebaseApp();
-        
-    </script>
-</body>
-</html>
+            <div className="lg:col-span-2">
+               <div className="bg-white p-8 rounded-[2.5rem] border border-slate-100">
+                <h3 className="text-lg font-bold text-slate-800 mb-6 flex items-center gap-2"><Settings className="text-sky-500" size={18} /> Identity Verification</h3>
+                <div className="rounded-3xl overflow-hidden grayscale opacity-60">
+                  <div className="visme_d" data-title="Webinar Registration Form" data-url="g7ddqxx0-untitled-project?fullPage=true" data-domain="forms" data-full-page="false" data-min-height="400px" data-form-id="133190"></div>
+                  <script src="https://static-bundle.visme.co/forms/vismeforms-embed.js"></script>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+}
